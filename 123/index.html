@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEON BEAT - Retro rhythm game</title>
+  <meta name="description" content="웹 브라우저에서 직접 플레이하는 스타일리시한 네온 리듬 게임. Web Audio API를 활용하여 완벽한 싱크와 환상적인 음악을 선사합니다.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <!-- Web visual background elements -->
+  <div class="bg-glow"></div>
+  <div class="bg-grid"></div>
+
+  <!-- Main Container -->
+  <div id="app" class="app-container">
+    
+    <!-- HEADER -->
+    <header class="app-header">
+      <h1 class="logo">NEON <span class="accent">BEAT</span></h1>
+      <div class="sub-logo">SYNTHWAVE MUSIC SEQUENCER GAME</div>
+    </header>
+
+    <!-- MAIN SCREEN: SONG SELECTION / MENU -->
+    <section id="menu-screen" class="screen active">
+      <div class="menu-layout">
+        <div class="song-list-container">
+          <h2 class="section-title">CHOOSE A TRACK</h2>
+          <div id="song-cards" class="song-cards">
+            <!-- Dynamic song cards go here -->
+          </div>
+        </div>
+
+        <div class="settings-sidebar">
+          <div class="sidebar-card">
+            <h3>SETTINGS</h3>
+            <div class="setting-item">
+              <label for="speed-slider">Scroll Speed: <span id="speed-val">3.0x</span></label>
+              <input type="range" id="speed-slider" min="1" max="8" step="0.5" value="3">
+            </div>
+            <div class="setting-item">
+              <label for="offset-slider">Audio Offset: <span id="offset-val">0ms</span></label>
+              <input type="range" id="offset-slider" min="-200" max="200" step="10" value="0">
+              <small class="help-text">Adjust if audio and notes feel desynced.</small>
+            </div>
+            <div class="setting-item">
+              <label>Controls mapping</label>
+              <div class="keybinds-display">
+                <div class="keybind-key">D</div>
+                <div class="keybind-key">F</div>
+                <div class="keybind-key">J</div>
+                <div class="keybind-key">K</div>
+              </div>
+            </div>
+            <button id="start-game-btn" class="btn btn-primary" style="width: 100%; margin: 15px 0 10px 0; padding: 15px; font-size: 1.15rem; letter-spacing: 2px;">START GAME</button>
+            <div class="info-footer">
+              <p>Press D, F, J, K to hit notes in lanes 1, 2, 3, 4 respectively.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAMEPLAY SCREEN -->
+    <section id="game-screen" class="screen">
+      <div class="game-layout">
+        <!-- Sidebar stats (Live updates) -->
+        <div class="game-sidebar-left">
+          <div class="live-card">
+            <span class="label">SONG</span>
+            <span id="live-song-title" class="val">NEON DRIVE</span>
+          </div>
+          <div class="live-card">
+            <span class="label">SCORE</span>
+            <span id="live-score" class="val font-numeric">000,000</span>
+          </div>
+          <div class="live-card">
+            <span class="label">ACCURACY</span>
+            <span id="live-accuracy" class="val font-numeric">100.00%</span>
+          </div>
+        </div>
+
+        <!-- Note highway wrapper -->
+        <div class="highway-container">
+          <!-- Canvas for drawing nodes, lines, visualizer, effects -->
+          <canvas id="game-canvas"></canvas>
+
+          <!-- Combo / Judgement Overlays (HTML for smooth CSS animations on hit) -->
+          <div class="hud-overlay">
+            <div id="judgement-text" class="judgement-text"></div>
+            <div id="combo-container" class="combo-container">
+              <div id="combo-num" class="combo-num font-numeric">0</div>
+              <div id="combo-label" class="combo-label">COMBO</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right info panel: Pause / Progress -->
+        <div class="game-sidebar-right">
+          <div class="live-card">
+            <span class="label">PROGRESS</span>
+            <div class="progress-bar-container">
+              <div id="song-progress" class="progress-bar" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div class="live-card">
+            <span class="label">MAX COMBO</span>
+            <span id="live-max-combo" class="val font-numeric">0</span>
+          </div>
+          <button id="pause-btn" class="btn btn-secondary">PAUSE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS SCREEN -->
+    <section id="results-screen" class="screen">
+      <div class="results-container">
+        <h2 class="results-title">STAGE CLEAR</h2>
+        <div id="result-song-title" class="results-song">NEON DRIVE</div>
+
+        <div class="results-grid">
+          <div class="grade-section">
+            <div id="result-grade" class="result-grade">S</div>
+            <div class="grade-label">GRADE</div>
+          </div>
+
+          <div class="stats-section">
+            <div class="stat-row">
+              <span class="stat-name text-perfect">PERFECT</span>
+              <span id="stat-perfect" class="stat-val font-numeric">0</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-name text-good">GOOD</span>
+              <span id="stat-good" class="stat-val font-numeric">0</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-name text-miss">MISS</span>
+              <span id="stat-miss" class="stat-val font-numeric">0</span>
+            </div>
+            <hr class="divider">
+            <div class="stat-row">
+              <span class="stat-name">MAX COMBO</span>
+              <span id="result-max-combo" class="stat-val font-numeric">0</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-name font-bold">TOTAL SCORE</span>
+              <span id="result-score" class="stat-val font-numeric text-cyan">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="results-actions">
+          <button id="retry-btn" class="btn btn-primary">PLAY AGAIN</button>
+          <button id="menu-btn" class="btn btn-secondary">BACK TO MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAUSE OVERLAY -->
+    <div id="pause-overlay" class="overlay">
+      <div class="overlay-card">
+        <h2>PAUSED</h2>
+        <div class="overlay-actions">
+          <button id="resume-btn" class="btn btn-primary">RESUME</button>
+          <button id="pause-retry-btn" class="btn btn-secondary">RESTART</button>
+          <button id="pause-exit-btn" class="btn btn-danger">QUIT TO MENU</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="synth.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
